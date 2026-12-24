@@ -100,7 +100,12 @@ than a fabricated change range. Full runs scan/score the entire selected source 
   Network failure is unavailable evidence, not a clean security verdict.
   The SDK's reviewed Arrow 60 and OpenTelemetry 0.33 upgrades removed the
   earlier `paste` and baggage-parser advisory exceptions. The HTTP and gRPC
-  baggage input bounds remain as a defensive limit; no advisory is ignored.
+  baggage input bounds remain as a defensive limit.
+  One advisory is ignored: RUSTSEC-2026-0543 (`chrono` is unmaintained, with no
+  patched version). Alex Araujo owns the exception. It covers only `chrono` as a
+  direct dependency of `arrow-arith`, `arrow-array`, `arrow-cast`, `arrow-csv` and
+  `arrow-json`. `scripts/check_advisory_exceptions.py` fails `security` if any
+  other crate depends on `chrono`, and from the UTC date in its `EXPIRES` constant.
 - `candidate`: require successful preceding gates for the exact source SHA. Reuse
   trusted same-SHA results and artifact hashes; rerun only missing, changed or stale
   gates (refresh advisory checks at release). Build the declared target matrix, smoke-test

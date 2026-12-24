@@ -11,6 +11,8 @@ readonly CARGO_LLVM_COV_VERSION="0.9.1"
 readonly CARGO_AUDIT_VERSION="0.22.2"
 readonly CARGO_DENY_VERSION="0.20.2"
 readonly GITLEAKS_VERSION="v8.30.1"
+# Scope, owner and expiry are enforced by scripts/check_advisory_exceptions.py.
+readonly IGNORED_ADVISORY="RUSTSEC-2026-0543"
 readonly PACKAGES=(packdb-otel packdb-client)
 
 ROOT="$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)"
@@ -156,6 +158,7 @@ cmd_checks() {
     python3 scripts/check_source_headers.py
     python3 scripts/export_clean.py
     python3 scripts/coverage_gate.py --self-test
+    python3 scripts/check_advisory_exceptions.py --self-test
     cargo fmt --all -- --check
     RUSTFLAGS="-D warnings" cargo clippy --locked --workspace --all-targets --all-features -- -D warnings
     RUSTDOCFLAGS="-D warnings" cargo doc --locked --workspace --all-features --no-deps
@@ -194,7 +197,9 @@ cmd_security() {
     s="$(scope)"
     install_cargo_tool cargo-audit "$CARGO_AUDIT_VERSION" cargo-audit
     install_cargo_tool cargo-deny "$CARGO_DENY_VERSION" cargo-deny
-    cargo audit --deny warnings
+    python3 scripts/check_advisory_exceptions.py --self-test
+    python3 scripts/check_advisory_exceptions.py "$IGNORED_ADVISORY"
+    cargo audit --deny warnings --ignore "$IGNORED_ADVISORY"
     cargo deny --locked --all-features check licenses bans sources
     if ! command -v gitleaks >/dev/null 2>&1; then
         [[ -n "${CI:-}" ]] || die "gitleaks $GITLEAKS_VERSION is required"
